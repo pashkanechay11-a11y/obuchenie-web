@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#58CC02" />
+  <title>LabLingo — ИИ-приложение для учёбы и лабораторных</title>
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Desktop Sidebar -->
+    <aside class="sidebar" aria-label="Навигация">
+      <div class="sidebar-brand">
+        <img src="./icon.svg" alt="LabLingo" class="brand-icon" />
+        <div class="brand-text">
+          <span class="brand-name">LabLingo</span>
+          <span class="brand-sub">Обучение • Web</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button class="nav-item active" data-tab="learn">
+          <span class="nav-icon">🗺️</span>
+          <span class="nav-label">Путь</span>
+        </button>
+        <button class="nav-item" data-tab="lab">
+          <span class="nav-icon">🧪</span>
+          <span class="nav-label">Лаба</span>
+        </button>
+        <button class="nav-item" data-tab="defense">
+          <span class="nav-icon">🎓</span>
+          <span class="nav-label">Защита</span>
+        </button>
+        <button class="nav-item" data-tab="library">
+          <span class="nav-icon">📚</span>
+          <span class="nav-label">Курсы</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <button id="sidebar-import-btn" class="duo-btn duo-btn-blue duo-btn-sm" style="width:100%;">
+          ＋ Загрузить методичку
+        </button>
+        <button id="sidebar-settings-btn" class="duo-btn duo-btn-outlined duo-btn-sm" style="width:100%; margin-top:10px;">
+          ⚙️ Настройки API
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Column -->
+    <div class="main-column">
+      <!-- Top Course & Stats Header (shown on Путь and compact on other tabs) -->
+      <header id="top-bar" class="top-bar"></header>
+
+      <!-- Tab Content -->
+      <main id="main-content" class="main-content"></main>
+
+      <!-- Mobile Bottom Navigation -->
+      <nav class="bottom-nav" aria-label="Мобильная навигация">
+        <button class="bnav-item active" data-tab="learn">
+          <span class="bnav-icon">🗺️</span>
+          <span class="bnav-label">Путь</span>
+        </button>
+        <button class="bnav-item" data-tab="lab">
+          <span class="bnav-icon">🧪</span>
+          <span class="bnav-label">Лаба</span>
+        </button>
+        <button class="bnav-item" data-tab="defense">
+          <span class="bnav-icon">🎓</span>
+          <span class="bnav-label">Защита</span>
+        </button>
+        <button class="bnav-item" data-tab="library">
+          <span class="bnav-icon">📚</span>
+          <span class="bnav-label">Курсы</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- Full-screen Overlay (Lesson Player, Import Wizard, Report Builder, Settings) -->
+  <div id="overlay-root" class="overlay-root hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- Modal Dialog (Course Switcher, Cell Editor) -->
+  <div id="modal-root" class="modal-root hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- Toast Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- Print-only Report Container for Cyrillic PDF Export -->
+  <div id="print-report" class="print-only"></div>
+
+  <script src="./js/demo-courses.js"></script>
+  <script src="./js/storage.js"></script>
+  <script src="./js/markdown.js"></script>
+  <script src="./js/ai.js"></script>
+  <script src="./js/report.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>

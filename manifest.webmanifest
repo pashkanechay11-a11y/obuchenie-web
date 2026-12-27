@@ -1,0 +1,18 @@
+{
+  "name": "LabLingo — ИИ-приложение для учёбы и лабораторных",
+  "short_name": "LabLingo",
+  "description": "Веб-версия приложения в стиле Duolingo для учёбы, лабораторных работ, подготовки к защите и экспорта отчётов.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#F7F9FC",
+  "theme_color": "#58CC02",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
