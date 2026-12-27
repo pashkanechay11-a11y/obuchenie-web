@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lablingo-web-v2';
+const CACHE_NAME = 'lablingo-web-v3';
 const ASSETS = [
   './',
   './index.html',

@@ -59,9 +59,18 @@ window.LabLingoAI = (function () {
       if (buf.trim()) return buf;
     }
     if (Array.isArray(data.outputs)) {
-      for (let i = data.outputs.length - 1; i >= 0; i--) {
-        if (data.outputs[i] && data.outputs[i].text) return String(data.outputs[i].text);
+      let buf = '';
+      for (const item of data.outputs) {
+        if (!item) continue;
+        if (typeof item.text === 'string' && item.text) {
+          buf += item.text;
+        } else if (Array.isArray(item.content)) {
+          for (const part of item.content) {
+            if (part && typeof part.text === 'string' && part.text) buf += part.text;
+          }
+        }
       }
+      if (buf.trim()) return buf;
     }
     throw new Error('Модель вернула пустой ответ. Попробуйте ещё раз.');
   }
@@ -135,11 +144,15 @@ window.LabLingoAI = (function () {
           headers: {
             'Content-Type': 'application/json',
             'x-goog-api-key': settings.apiKey.trim(),
-            'Api-Revision': '2026-05-20',
           },
           body: JSON.stringify(body),
           signal: controller.signal,
         });
+      } catch (err) {
+        if (err && err.name === 'AbortError') throw err;
+        throw new Error(
+          'Не удалось подключиться к Gemini API (Failed to fetch). Проверьте интернет или VPN (Google API может быть недоступен в регионе без VPN).'
+        );
       } finally {
         clearTimeout(timer);
       }
