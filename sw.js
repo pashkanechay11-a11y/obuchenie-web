@@ -1,10 +1,11 @@
-const CACHE_NAME = 'lablingo-web-v1';
+const CACHE_NAME = 'lablingo-web-v2';
 const ASSETS = [
   './',
   './index.html',
   './style.css',
   './icon.svg',
   './manifest.webmanifest',
+  './js/study.js',
   './js/demo-courses.js',
   './js/storage.js',
   './js/markdown.js',

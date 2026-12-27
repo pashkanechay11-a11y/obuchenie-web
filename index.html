@@ -12,15 +12,23 @@
   <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@600;700&family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="./style.css" />
 </head>
-<body>
+<body data-accent="learn">
+  <!-- Liquid Glass Ambient Background Blobs -->
+  <div class="liquid-bg" aria-hidden="true">
+    <div class="liquid-blob blob-accent"></div>
+    <div class="liquid-blob blob-purple"></div>
+    <div class="liquid-blob blob-blue"></div>
+    <div class="liquid-blob blob-orange"></div>
+  </div>
+
   <div id="app" class="app-shell">
-    <!-- Desktop Sidebar -->
+    <!-- Desktop Frosted Sidebar -->
     <aside class="sidebar" aria-label="Навигация">
       <div class="sidebar-brand">
         <img src="./icon.svg" alt="LabLingo" class="brand-icon" />
         <div class="brand-text">
           <span class="brand-name">LabLingo</span>
-          <span class="brand-sub">Обучение • Web</span>
+          <span class="brand-sub">Liquid Glass • Web</span>
         </div>
       </div>
 
@@ -35,7 +43,7 @@
         </button>
         <button class="nav-item" data-tab="defense">
           <span class="nav-icon">🎓</span>
-          <span class="nav-label">Защита</span>
+          <span class="nav-label" data-defense-label>Защита</span>
         </button>
         <button class="nav-item" data-tab="library">
           <span class="nav-icon">📚</span>
@@ -45,9 +53,12 @@
 
       <div class="sidebar-footer">
         <button id="sidebar-import-btn" class="duo-btn duo-btn-blue duo-btn-sm" style="width:100%;">
-          ＋ Загрузить методичку
+          ＋ Методичка / Лаба
         </button>
-        <button id="sidebar-settings-btn" class="duo-btn duo-btn-outlined duo-btn-sm" style="width:100%; margin-top:10px;">
+        <button id="sidebar-exam-btn" class="duo-btn duo-btn-orange duo-btn-sm" style="width:100%; margin-top:8px;">
+          🎓 Подготовка к экзамену
+        </button>
+        <button id="sidebar-settings-btn" class="duo-btn duo-btn-outlined duo-btn-sm" style="width:100%; margin-top:8px;">
           ⚙️ Настройки API
         </button>
       </div>
@@ -55,35 +66,37 @@
 
     <!-- Main Column -->
     <div class="main-column">
-      <!-- Top Course & Stats Header (shown on Путь and compact on other tabs) -->
+      <!-- Top Course & Stats Frosted Bar -->
       <header id="top-bar" class="top-bar"></header>
 
       <!-- Tab Content -->
       <main id="main-content" class="main-content"></main>
 
-      <!-- Mobile Bottom Navigation -->
-      <nav class="bottom-nav" aria-label="Мобильная навигация">
-        <button class="bnav-item active" data-tab="learn">
-          <span class="bnav-icon">🗺️</span>
-          <span class="bnav-label">Путь</span>
-        </button>
-        <button class="bnav-item" data-tab="lab">
-          <span class="bnav-icon">🧪</span>
-          <span class="bnav-label">Лаба</span>
-        </button>
-        <button class="bnav-item" data-tab="defense">
-          <span class="bnav-icon">🎓</span>
-          <span class="bnav-label">Защита</span>
-        </button>
-        <button class="bnav-item" data-tab="library">
-          <span class="bnav-icon">📚</span>
-          <span class="bnav-label">Курсы</span>
-        </button>
-      </nav>
+      <!-- Mobile Floating Liquid Glass Dock -->
+      <div class="liquid-dock-wrap">
+        <nav class="liquid-dock" aria-label="Мобильная навигация">
+          <button class="bnav-item active" data-tab="learn">
+            <span class="bnav-icon">🗺️</span>
+            <span class="bnav-label">Путь</span>
+          </button>
+          <button class="bnav-item" data-tab="lab">
+            <span class="bnav-icon">🧪</span>
+            <span class="bnav-label">Лаба</span>
+          </button>
+          <button class="bnav-item" data-tab="defense">
+            <span class="bnav-icon">🎓</span>
+            <span class="bnav-label" data-defense-label>Защита</span>
+          </button>
+          <button class="bnav-item" data-tab="library">
+            <span class="bnav-icon">📚</span>
+            <span class="bnav-label">Курсы</span>
+          </button>
+        </nav>
+      </div>
     </div>
   </div>
 
-  <!-- Full-screen Overlay (Lesson Player, Import Wizard, Report Builder, Settings) -->
+  <!-- Full-screen Overlay (Lesson, Exam Prep, Lab Helper, Cards, Mock Exam, Import, Report, Settings) -->
   <div id="overlay-root" class="overlay-root hidden" role="dialog" aria-modal="true"></div>
 
   <!-- Modal Dialog (Course Switcher, Cell Editor) -->
@@ -92,9 +105,10 @@
   <!-- Toast Container -->
   <div id="toast-container" class="toast-container" aria-live="polite"></div>
 
-  <!-- Print-only Report Container for Cyrillic PDF Export -->
+  <!-- Print-only Report / Cheat Sheet Container for Cyrillic PDF Export -->
   <div id="print-report" class="print-only"></div>
 
+  <script src="./js/study.js"></script>
   <script src="./js/demo-courses.js"></script>
   <script src="./js/storage.js"></script>
   <script src="./js/markdown.js"></script>

@@ -1,4 +1,4 @@
-// Report Markdown builder, .md download, and A4 Cyrillic PDF print/export
+// Report Markdown builder, .md download, A4 Cyrillic PDF print/export, and Cheat Sheet PDF
 window.LabLingoReport = (function () {
   function formatDate() {
     const now = new Date();
@@ -46,9 +46,7 @@ window.LabLingoReport = (function () {
       if (p.headers && p.headers.length) {
         lines.push('| ' + p.headers.join(' | ') + ' |');
         lines.push('| ' + p.headers.map(() => '---').join(' | ') + ' |');
-        (p.rows || []).forEach((row) => {
-          lines.push('| ' + row.join(' | ') + ' |');
-        });
+        (p.rows || []).forEach((row) => lines.push('| ' + row.join(' | ') + ' |'));
         lines.push('');
       }
       if (p.notes && p.notes.trim()) {
@@ -108,6 +106,15 @@ window.LabLingoReport = (function () {
     setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 
+  function printHtml(html, docTitle) {
+    const container = document.getElementById('print-report');
+    container.innerHTML = html;
+    const prevTitle = document.title;
+    document.title = docTitle;
+    window.print();
+    setTimeout(() => { document.title = prevTitle; }, 500);
+  }
+
   function exportPdf(course, settings) {
     const esc = window.LabLingoMarkdown.escapeHtml;
     const dateStr = formatDate();
@@ -139,36 +146,45 @@ window.LabLingoReport = (function () {
         });
         html += `</tbody></table>`;
       }
-      if (p.notes) {
-        html += `<p><em>${esc(p.notes)}</em></p>`;
-      }
+      if (p.notes) html += `<p><em>${esc(p.notes)}</em></p>`;
     }
 
     html += `<h2>3. Выполнение заданий и расчёты</h2>`;
     (course.labSteps || []).forEach((step) => {
       html += `<p><strong>Шаг ${step.order}. ${esc(step.title)}</strong></p>`;
-      if (step.formula) {
-        html += `<p style="font-family:monospace; font-size:10pt;">Формула: ${esc(step.formula)}</p>`;
-      }
+      if (step.formula) html += `<p style="font-family:monospace; font-size:10pt;">Формула: ${esc(step.formula)}</p>`;
       html += `<div class="print-step-box">${esc(step.userAnswer?.trim() || '[Шаг не заполнен]')}</div>`;
     });
 
     html += `<h2>4. Выводы</h2>`;
     html += `<p style="white-space:pre-wrap;">${esc(course.reportConclusion?.trim() || 'Выводы не заполнены.')}</p>`;
 
-    const container = document.getElementById('print-report');
-    container.innerHTML = html;
-    const prevTitle = document.title;
-    document.title = buildSafeFileName(course, settings, 'pdf').replace(/\.pdf$/, '');
-    window.print();
-    setTimeout(() => {
-      document.title = prevTitle;
-    }, 500);
+    printHtml(html, buildSafeFileName(course, settings, 'pdf').replace(/\.pdf$/, ''));
+  }
+
+  function exportCheatSheet(course) {
+    const esc = window.LabLingoMarkdown.escapeHtml;
+    let html = `
+      <div class="print-univ">${esc(course.subject)}</div>
+      <h1>Шпаргалка: ${esc(course.title)}</h1>
+      <hr/>
+    `;
+    (course.defenseQuestions || []).forEach((q, idx) => {
+      html += `
+        <div style="margin-bottom:10pt; page-break-inside:avoid;">
+          <div style="font-weight:bold;">${idx + 1}. ${esc(q.question)}</div>
+          <div style="margin-top:3pt; white-space:pre-wrap;">${esc(q.modelAnswer)}</div>
+        </div>
+      `;
+    });
+    const safe = `CheatSheet_${course.subject}`.replace(/[^a-zA-Z0-9а-яА-ЯёЁ_-]+/g, '_');
+    printHtml(html, safe);
   }
 
   return {
     buildMarkdownReport,
     downloadMarkdown,
     exportPdf,
+    exportCheatSheet,
   };
 })();

@@ -1,4 +1,4 @@
-// LocalStorage persistence & AppController state store
+// LocalStorage persistence, Spaced Repetition integration, Exam Drafts, and Backups
 window.LabLingoStore = (function () {
   const KEYS = {
     settings: 'lablingo_settings_v1',
@@ -6,10 +6,13 @@ window.LabLingoStore = (function () {
     courses: 'lablingo_courses_v1',
     activeCourse: 'lablingo_active_course_v1',
     chats: 'lablingo_chats_v1',
+    examDraft: 'lablingo_exam_draft_v1',
   };
 
+  const EXAM_WORK_TYPE = 'Подготовка к экзамену';
+
   const DEFAULT_SETTINGS = {
-    provider: 'gemini', // 'gemini' | 'openaiCompatible'
+    provider: 'gemini',
     apiKey: '',
     model: 'gemini-4-hydrogen',
     baseUrl: 'https://api.openai.com/v1',
@@ -38,11 +41,7 @@ window.LabLingoStore = (function () {
   const listeners = new Set();
 
   function todayKey() {
-    const d = new Date();
-    const y = d.getFullYear();
-    const m = String(d.getMonth() + 1).padStart(2, '0');
-    const day = String(d.getDate()).padStart(2, '0');
-    return `${y}-${m}-${day}`;
+    return window.LabLingoStudy.dateKey(new Date());
   }
 
   function safeParse(raw, fallback) {
@@ -66,6 +65,19 @@ window.LabLingoStore = (function () {
     listeners.forEach((fn) => fn(state));
   }
 
+  // Upgrade older saved demo courses to include teaching-first Basics & Theory while keeping progress
+  function upgradeDemoCoursesIfNeeded(courses) {
+    const freshDemos = window.LabLingoDemo.buildDemoCourses();
+    const byId = new Map(freshDemos.map((c) => [c.id, c]));
+    return courses.map((c) => {
+      if (!c.isDemo || !byId.has(c.id)) return c;
+      const fresh = byId.get(c.id);
+      const hasBasics = (c.units || []).some((u) => u.id.endsWith('_u0'));
+      if (hasBasics) return c;
+      return { ...c, units: fresh.units };
+    });
+  }
+
   function init() {
     const savedSettings = safeParse(localStorage.getItem(KEYS.settings), null);
     state.settings = { ...DEFAULT_SETTINGS, ...(savedSettings || {}) };
@@ -83,7 +95,7 @@ window.LabLingoStore = (function () {
     if (!Array.isArray(savedCourses) || savedCourses.length === 0) {
       state.courses = window.LabLingoDemo.buildDemoCourses();
     } else {
-      state.courses = savedCourses;
+      state.courses = upgradeDemoCoursesIfNeeded(savedCourses);
     }
 
     const savedActive = localStorage.getItem(KEYS.activeCourse);
@@ -123,9 +135,11 @@ window.LabLingoStore = (function () {
     }
   }
 
-  function getState() {
-    return state;
+  function isExam(course) {
+    return course?.workType === EXAM_WORK_TYPE;
   }
+
+  function getState() { return state; }
 
   function getActiveCourse() {
     if (!state.courses.length) return null;
@@ -148,7 +162,21 @@ window.LabLingoStore = (function () {
   }
 
   function addCourse(course) {
-    state.courses = [course, ...state.courses];
+    const existingIdx = state.courses.findIndex((c) => c.id === course.id);
+    if (existingIdx !== -1) {
+      // Preserve question progress on retry
+      const old = state.courses[existingIdx];
+      const oldById = new Map((old.defenseQuestions || []).map((q) => [q.id, q]));
+      if (Array.isArray(course.defenseQuestions)) {
+        course.defenseQuestions = course.defenseQuestions.map((q) => {
+          const prev = oldById.get(q.id);
+          return prev ? { ...q, userAnswer: prev.userAnswer, lastScore: prev.lastScore, aiFeedback: prev.aiFeedback, box: prev.box, due: prev.due, learnedOn: prev.learnedOn } : q;
+        });
+      }
+      state.courses[existingIdx] = course;
+    } else {
+      state.courses = [course, ...state.courses];
+    }
     state.activeCourseId = course.id;
     saveAll();
     notify();
@@ -204,10 +232,12 @@ window.LabLingoStore = (function () {
     notify();
   }
 
+  function setExamDate(courseId, dateStr) {
+    updateCourse(courseId, (c) => { c.examDate = dateStr; });
+  }
+
   function updateProtocol(courseId, protocol) {
-    updateCourse(courseId, (c) => {
-      c.protocol = protocol;
-    });
+    updateCourse(courseId, (c) => { c.protocol = protocol; });
   }
 
   function updateLabStep(courseId, stepId, patch) {
@@ -215,9 +245,7 @@ window.LabLingoStore = (function () {
     updateCourse(courseId, (c) => {
       const step = (c.labSteps || []).find((s) => s.id === stepId);
       if (!step) return;
-      if (patch.isCompleted === true && !step.isCompleted) {
-        newlyCompleted = true;
-      }
+      if (patch.isCompleted === true && !step.isCompleted) newlyCompleted = true;
       Object.assign(step, patch);
     });
     if (newlyCompleted) {
@@ -243,9 +271,13 @@ window.LabLingoStore = (function () {
 
   function updateDefenseQuestion(courseId, qId, patch) {
     updateCourse(courseId, (c) => {
-      const q = (c.defenseQuestions || []).find((x) => x.id === qId);
-      if (!q) return;
-      Object.assign(q, patch);
+      const idx = (c.defenseQuestions || []).findIndex((x) => x.id === qId);
+      if (idx === -1) return;
+      let q = c.defenseQuestions[idx];
+      if (typeof patch.lastScore === 'number') {
+        q = window.LabLingoStudy.answered(q, patch.lastScore, new Date());
+      }
+      c.defenseQuestions[idx] = { ...q, ...patch, box: q.box, due: q.due, learnedOn: q.learnedOn };
     });
     if (typeof patch.lastScore === 'number' && patch.lastScore >= 60) {
       state.progress.xp += 20;
@@ -264,6 +296,60 @@ window.LabLingoStore = (function () {
     state.chats[courseId].push(msg);
     saveAll();
     notify();
+  }
+
+  function saveExamDraft(draft) {
+    if (!draft) localStorage.removeItem(KEYS.examDraft);
+    else localStorage.setItem(KEYS.examDraft, JSON.stringify(draft));
+  }
+
+  function loadExamDraft() {
+    return safeParse(localStorage.getItem(KEYS.examDraft), null);
+  }
+
+  // Backup export (never includes API key) & safe merge restore
+  function exportBackup() {
+    const payload = JSON.stringify({
+      app: 'lablingo',
+      version: 1,
+      courses: state.courses,
+      progress: state.progress,
+    }, null, 2);
+    const blob = new Blob([payload], { type: 'application/json;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `lablingo-backup-${todayKey()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  }
+
+  function restoreBackup(text) {
+    const json = JSON.parse(text);
+    if (!json || typeof json !== 'object' || json.app !== 'lablingo' || !Array.isArray(json.courses)) {
+      throw new Error('это не резервная копия LabLingo');
+    }
+    const incoming = json.courses;
+    const ids = new Set(incoming.map((c) => c.id));
+    state.courses = [...incoming, ...state.courses.filter((c) => !ids.has(c.id))];
+    const p = json.progress || {};
+    state.progress = {
+      ...state.progress,
+      xp: Math.max(state.progress.xp, Number(p.xp) || 0),
+      streakDays: Math.max(state.progress.streakDays, Number(p.streakDays) || 1),
+      completedLessonIds: [...new Set([
+        ...state.progress.completedLessonIds,
+        ...(Array.isArray(p.completedLessonIds) ? p.completedLessonIds : []),
+      ])],
+    };
+    if (!state.courses.some((c) => c.id === state.activeCourseId) && state.courses.length) {
+      state.activeCourseId = state.courses[0].id;
+    }
+    saveAll();
+    notify();
+    return incoming.length;
   }
 
   function totalLessons(course) {
@@ -286,7 +372,9 @@ window.LabLingoStore = (function () {
   }
 
   return {
+    EXAM_WORK_TYPE,
     init,
+    isExam,
     getState,
     getActiveCourse,
     hasApiKey,
@@ -298,6 +386,7 @@ window.LabLingoStore = (function () {
     completeLesson,
     loseHeart,
     refillHearts,
+    setExamDate,
     updateProtocol,
     updateLabStep,
     toggleReportRequirement,
@@ -305,6 +394,10 @@ window.LabLingoStore = (function () {
     updateDefenseQuestion,
     getChat,
     appendChat,
+    saveExamDraft,
+    loadExamDraft,
+    exportBackup,
+    restoreBackup,
     totalLessons,
     completedLessonsCount,
     completedLabStepsCount,
